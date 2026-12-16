@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pallet Tracker — Keluar & Kembali per Customer</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-2: #1a2338;
+      --border: #27324d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --indigo: #6366f1;
+      --indigo-hover: #4f46e5;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #6ee7b7;
+      --error-bg: rgba(239, 68, 68, 0.14);
+      --error-text: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .flash-list {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .flash {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+    }
+
+    .flash.success {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .flash.error {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: var(--indigo);
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--indigo);
+    }
+
+    button {
+      background: var(--indigo);
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--indigo-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: inline-block;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--indigo);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:hover td {
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .badge-out {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+
+    .badge-in {
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .filter-bar select {
+      max-width: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Pencatatan Palet Keluar & Kembali</h1>
+      <p>Pantau pergerakan palet (OUT / IN) dan sisa saldo palet per customer.</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="grid-2">
+      <!-- Form Tambah Customer -->
+      <section class="card">
+        <h2>Tambah Customer</h2>
+        <form action="{{ url_for('create_customer') }}" method="POST">
+          <div class="form-group">
+            <label for="customer_name">Nama Customer</label>
+            <input
+              type="text"
+              id="customer_name"
+              name="name"
+              placeholder="Contoh: PT Maju Jaya"
+              required
+            />
+          </div>
+          <button type="submit">Simpan Customer</button>
+        </form>
+      </section>
+
+      <!-- Form Catat Transaksi Palet -->
+      <section class="card">
+        <h2>Catat Transaksi Palet</h2>
+        <form action="{{ url_for('create_movement') }}" method="POST">
+          <div class="form-group">
+            <label for="customer_id">Customer</label>
+            <select id="customer_id" name="customer_id" required>
+              <option value="">-- Pilih Customer --</option>
+              {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }} (Sisa: {{ c.balance }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="movement_type">Jenis Transaksi</label>
+            <select id="movement_type" name="movement_type" required>
+              <option value="OUT">OUT — Palet Keluar ke Customer</option>
+              <option value="IN">IN — Palet Kembali dari Customer</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="quantity">Jumlah Palet</label>
+            <input
+              type="number"
+              id="quantity"
+              name="quantity"
+              min="1"
+              placeholder="Contoh: 25"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="movement_date">Tanggal</label>
+            <input
+              type="date"
+              id="movement_date"
+              name="movement_date"
+              value="{{ today }}"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Catatan (Opsional)</label>
+            <input
+              type="text"
+              id="notes"
+              name="notes"
+              placeholder="Contoh: Surat jalan SJ-001"
+            />
+          </div>
+
+          <button type="submit">Simpan Transaksi</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Rekap Saldo Palet per Customer -->
+    <section class="card" style="margin-bottom: 22px;">
+      <h2>Rekap Saldo Palet per Customer</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Total Keluar (OUT)</th>
+            <th>Total Kembali (IN)</th>
+            <th>Sisa di Customer</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+            <tr>
+              <td>{{ c.name }}</td>
+              <td>{{ c.total_out }}</td>
+              <td>{{ c.total_in }}</td>
+              <td><strong>{{ c.balance }}</strong></td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4" style="color: var(--muted);">Belum ada data customer.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Riwayat Transaksi -->
+    <section class="card">
+      <h2>Riwayat Transaksi</h2>
+
+      <form method="GET" action="{{ url_for('index') }}" class="filter-bar">
+        <select name="customer_id" aria-label="Filter Customer">
+          <option value="">Semua Customer</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" {% if selected_customer_id == c.id %}selected{% endif %}>
+              {{ c.name }}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit">Filter</button>
+        {% if selected_customer_id %}
+          <a href="{{ url_for('index') }}" class="btn-secondary">Reset</a>
+        {% endif %}
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Customer</th>
+            <th>Tipe</th>
+            <th>Jumlah</th>
+            <th>Catatan</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in movements %}
+            <tr>
+              <td>{{ m.movement_date }}</td>
+              <td>{{ m.customer_name }}</td>
+              <td>
+                {% if m.movement_type == 'OUT' %}
+                  <span class="badge badge-out">OUT</span>
+                {% else %}
+                  <span class="badge badge-in">IN</span>
+                {% endif %}
+              </td>
+              <td>{{ m.quantity }}</td>
+              <td>{{ m.notes or '-' }}</td>
+              <td>
+                <form
+                action="{{ url_for('remove_movement', movement_id=m.id) }}"
+                method="POST"
+                onsubmit="return confirm('Apakah Anda yakin ingin menghapus transaksi ini?');"
+                >
+                  <button type="submit" class="btn-secondary">Hapus</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5" style="color: var(--muted);">Belum ada transaksi palet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</body>
+</html>
